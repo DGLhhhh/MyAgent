@@ -1,0 +1,53 @@
+# ============================================
+# Git 忽略配置
+# ============================================
+
+# 虚拟环境
+.venv/
+env/
+venv/
+list/
+
+# 数据库文件
+db/*.db
+db/*.db-shm
+db/*.db-wal
+
+# 向量库
+db/chroma/
+
+# 日志文件
+*.log
+app.log
+
+# 临时文件
+temp/
+myquestion/
+
+# IDE 配置
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 环境变量（敏感信息）
+.env
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 构建产物
+dist/
+build/
+*.egg-info/
+
+# 模型文件（可根据需要取消注释）
+# yolo11onnx/best.onnx
