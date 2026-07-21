@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多功能助手</title>
+    <link rel="stylesheet" href="css/style.css?v=2.0">
+</head>
+<body>
+    <div id="app">
+        <header class="glass">
+            <div class="header-left">
+                <div class="header-icon">🤖</div>
+                <div>
+                    <div class="header-title">多功能助手</div>
+                    <div class="header-subtitle">食谱推荐 · 缺陷检测</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn-icon" onclick="showHistory()" title="查看历史消息">📋 <span style="font-size: 12px;">历史</span></button>
+                <button class="btn-icon" onclick="clearHistory()" title="清空当前会话">🗑️ <span style="font-size: 12px;">清空</span></button>
+                <button class="btn-primary" onclick="handleNewChat()">
+                    <span>+</span>
+                    <span>新建会话</span>
+                </button>
+            </div>
+        </header>
+
+        <div id="chatContainer" class="glass">
+            <div id="welcomeMessage">
+                <div class="welcome-icon">🧠</div>
+                <p style="font-size: 16px; font-weight: 500; color: #374151; margin-top: 12px;">开始探索吧</p>
+                <p style="font-size: 13px; margin-top: 6px;">上传食材图片获取食谱，或上传产品图片进行缺陷检测</p>
+                <div style="display: flex; gap: 20px;">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: #fef3c7;">🍳</div>
+                        <span style="font-size: 11px; color: #6b7280;">食谱推荐</span>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: #dbeafe;">🔍</div>
+                        <span style="font-size: 11px; color: #6b7280;">缺陷检测</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="glass">
+            <div class="input-area">
+                <div id="filePreview">
+                    <img id="previewImage" src="" style="max-width: 80px; border-radius: 6px;" />
+                    <button class="remove-btn" onclick="clearFile()">×</button>
+                </div>
+                <div class="input-row">
+                    <button class="btn-icon" onclick="document.getElementById('fileInput').click()">📷</button>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileChange(event)" />
+                    <textarea id="messageInput" class="message-input" placeholder="输入消息或上传图片..." rows="1"></textarea>
+                    <button class="btn-primary" onclick="sendMessage()" style="padding: 10px 14px;">➤</button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="js/chat.js"></script>
+</body>
+</html>
