@@ -1,7 +1,28 @@
+/**
+ * 前端聊天逻辑 - chat.js
+ * 
+ * 核心功能：
+ * - 消息发送与接收（流式响应处理）
+ * - 图片上传（通过 OSS 签名 URL）
+ * - 会话管理（新建、切换、删除）
+ * - 历史消息加载与展示
+ * - Markdown 格式渲染
+ */
+
+// API 基础路径，所有后端请求都以这个开头
 const API_BASE = '/api/v1';
+
+// 当前会话 ID，从 localStorage 读取或生成新的
 let threadId = localStorage.getItem('thread_id') || 'thread_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 localStorage.setItem('thread_id', threadId);
 
+/**
+ * 根据消息内容判断是否为缺陷检测任务，返回对应的线程 ID
+ * 
+ * @param {string} message - 用户消息
+ * @param {string} imageUrl - 图片 URL
+ * @returns {string} - 线程 ID（缺陷检测使用临时线程，其他使用当前线程）
+ */
 function getThreadIdForTask(message, imageUrl) {
     const defectKeywords = ['检测', '缺陷', '瑕疵', '问题', '故障', 'damage', 'defect', 'inspect'];
     
@@ -16,9 +37,14 @@ function getThreadIdForTask(message, imageUrl) {
     
     return threadId;
 }
+
+// 当前选中的文件（用于图片上传）
 let currentFile = null;
+// 是否正在处理请求（防止重复提交）
 let isProcessing = false;
 
+
+// 获取 OSS 预签名上传 URL
 async function getOssPresignUrl(filename) {
     const response = await fetch(`${API_BASE}/oss/presign?filename=${filename}`);
     if (!response.ok) throw new Error('获取上传URL失败');
@@ -30,6 +56,7 @@ async function getOssPresignUrl(filename) {
     };
 }
 
+// 将图片上传到阿里云 OSS
 async function uploadImageToOss(file) {
     const ext = file.name.split('.').pop() || 'jpg';
     const filename = `${Date.now()}.${ext}`;
@@ -43,6 +70,8 @@ async function uploadImageToOss(file) {
     return accessUrl;
 }
 
+
+// 处理文件选择事件（用户选择图片后预览）
 function handleFileChange(event) {
     const file = event.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
@@ -56,12 +85,22 @@ function handleFileChange(event) {
     }
 }
 
+// 清除当前选中的文件
 function clearFile() {
     currentFile = null;
     document.getElementById('filePreview').style.display = 'none';
     document.getElementById('fileInput').value = '';
 }
 
+/**
+ * 在聊天容器中添加消息气泡
+ * 
+ * @param {string} content - 消息内容
+ * @param {string} role - 角色（user/assistant）
+ * @param {string|null} imageUrl - 图片 URL（可选）
+ * @param {boolean} streaming - 是否为流式响应（显示打字指示器）
+ * @returns {HTMLElement} - 创建的消息元素
+ */
 function addMessage(content, role, imageUrl = null, streaming = false) {
     const container = document.getElementById('chatContainer');
     const welcomeMsg = document.getElementById('welcomeMessage');
@@ -90,14 +129,26 @@ function addMessage(content, role, imageUrl = null, streaming = false) {
     return div;
 }
 
+/**
+ * 将 Markdown 文本转换为 HTML
+ * 
+ * @param {string} text - Markdown 格式文本
+ * @returns {string} - HTML 格式文本
+ */
 function parseMarkdown(text) {
     let html = text;
     
+    // 代码块
     html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+    // 行内代码
     html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // 粗体
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // 斜体
     html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    // 图片
     html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^)]+)\)/gi, '<img src="$2" alt="$1" style="max-width: 100%; border-radius: 8px; margin: 8px 0;" />');
+    // 链接（图片链接直接显示图片）
     html = html.replace(/(在线链接:\s*)?(https?:\/\/[^\s]+)/gi, function(match, prefix, url) {
         if (url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
             return '<img src="' + url + '" style="max-width: 100%; border-radius: 8px; margin: 8px 0;" />';
@@ -105,6 +156,7 @@ function parseMarkdown(text) {
         return match;
     });
     
+    // 处理表格和列表
     const lines = html.split('\n');
     let result = '';
     let inTable = false;
@@ -159,12 +211,23 @@ function parseMarkdown(text) {
         result += '</table>';
     }
     
+    // 合并相邻的 ul 标签
     result = result.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
     result = result.replace(/<\/ul>\s*<ul>/g, '');
     
     return result;
 }
 
+/**
+ * 发送消息到后端（核心函数）
+ * 
+ * 流程：
+ * 1. 检查输入（消息或图片）
+ * 2. 如果有图片，先上传到 OSS 获取 URL
+ * 3. 显示用户消息
+ * 4. 发送请求到后端 /api/v1/chat/stream
+ * 5. 处理流式响应，逐块更新界面
+ */
 async function sendMessage() {
     const input = document.getElementById('messageInput');
     const message = input.value.trim();
@@ -251,6 +314,8 @@ async function sendMessage() {
     }
 }
 
+
+// 创建新会话（生成新的线程 ID，重置界面）
 async function handleNewChat() {
     threadId = 'thread_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     localStorage.setItem('thread_id', threadId);
@@ -277,6 +342,7 @@ async function handleNewChat() {
     `;
 }
 
+// 获取并展示所有历史会话列表
 async function showHistory() {
     try {
         const response = await fetch(`${API_BASE}/chat/threads`);
@@ -315,12 +381,15 @@ async function showHistory() {
     }
 }
 
+
+// 切换到指定会话
 async function switchThread(newThreadId) {
     threadId = newThreadId;
     localStorage.setItem('thread_id', threadId);
     await loadThreadMessages(newThreadId);
 }
 
+// 加载指定会话的历史消息
 async function loadThreadMessages(targetThreadId) {
     try {
         const response = await fetch(`${API_BASE}/chat/messages?thread_id=${targetThreadId}`);
@@ -365,6 +434,7 @@ async function loadThreadMessages(targetThreadId) {
     }
 }
 
+// 删除指定会话
 async function deleteThread(targetThreadId) {
     if (!confirm('确定要删除这个会话吗？')) return;
     try {
@@ -380,6 +450,7 @@ async function deleteThread(targetThreadId) {
     }
 }
 
+// 清空当前会话的消息
 async function clearHistory() {
     if (!confirm('确定要清空当前会话吗？')) return;
     try {
@@ -408,6 +479,8 @@ async function clearHistory() {
     } catch (error) { alert('清空失败'); }
 }
 
+
+// 监听回车键发送消息（Shift+Enter 换行）
 document.getElementById('messageInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
 });
